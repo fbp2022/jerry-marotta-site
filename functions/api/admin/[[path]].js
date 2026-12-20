@@ -1,6 +1,7 @@
 // Admin API. Every request is verified against Cloudflare Access before any
 // database work happens. Writes are same-origin JSON only and are audited.
 import {verifyAccess} from '../../_lib/access.js';
+import {routeLogbook} from '../../_lib/logbook.js';
 import {json, error, readJson, HttpError, cleanText, newId, sanitizeHtml} from '../../_lib/util.js';
 
 const STATUSES = new Set(['draft', 'published']);
@@ -34,6 +35,8 @@ export async function onRequest({request, env, params}) {
 
 async function route(method, [resource, id], request, env, email) {
   const db = env.DB;
+
+  if (resource === 'logbook') return routeLogbook(method, id, request, db, email);
 
   if (method === 'GET' && (!resource || resource === 'me')) return json({email});
 
