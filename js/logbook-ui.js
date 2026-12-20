@@ -42,7 +42,6 @@ function render(){
  const breakdown=HOURS.map(([k,label])=>[label,fmt(t[k].base),fmt(t[k].period),fmt(t[k].career)]);
  set($('experience'),table(['Category','Carryover','Detailed','Career*'],breakdown,[1,2,3]));
  const ac=aircraftBreakdown(flights);
- set($('aircraft'),...ac.map(x=>{const r=el('div',null,'lb-aircraft-row'),l=el('div');l.append(el('strong',x.model),el('small',x.flights+' flights • PIC '+fmt(x.PIC)+' • CFI '+fmt(x.instructionGiven)));r.append(l,el('strong',fmt(x.hours)+' h'));return r;}), ...(ac.length?[]:[el('p','No aircraft recorded.','muted')]));
  const prior=$('filter-aircraft').value;set($('filter-aircraft'),new Option('All aircraft',''),...ac.map(a=>new Option(a.model,a.model)));$('filter-aircraft').value=ac.some(a=>a.model===prior)?prior:'';
  renderFlights();renderEndorsements();renderAudit();
 }
@@ -87,7 +86,7 @@ function openRecord(r,kind='flight'){
  }else{
   field(g,'date','Date',o.date,'date');field(g,'aircraft','Aircraft',o.aircraft);field(g,'status','Status',o.status);field(g,'source','Source image file',o.source);field(g,'row','Source row',o.row,'number');field(g,'remarks','Remarks',o.remarks,'textarea');
  }
- set($('record-fields'),g);$('record-error').textContent='';$('save-record').hidden=!edit;dirty=false;$('record-dialog').showModal();
+ set($('record-fields'),g);$('record-error').textContent='';$('save-record').hidden=!edit;dirty=false;$('record-dialog').showModal();$('record-fields').scrollTop=0;
 }
 function formValue(name){const f=$('record-form').elements.namedItem(name);return f?.value??'';}
 function numeric(name){const v=formValue(name);return v===''?null:Number(v);}

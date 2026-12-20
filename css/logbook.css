@@ -10,3 +10,21 @@
 @media(max-width:1050px){.lb-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.lb-report-grid{grid-template-columns:1fr}.lb-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.lb-header nav{margin-left:0}.lb-signout{margin-left:auto}}
 @media(max-width:600px){.lb-header{gap:8px}.lb-header nav{order:3;width:100%;gap:3px}.lb-header nav a{padding:8px;font-size:13px}.lb-cards{gap:9px}.lb-stat{padding:13px}.lb-main .panel{padding:16px}.lb-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.lb-filters label:first-child{grid-column:1/-1}.lb-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lb-heading{margin-bottom:14px}.lb-main h2{font-size:1.05rem}.lb-dialog form{padding:16px}.lb-dialog-actions .btn{flex:1}}
 @media print{.lb-header,.lb-actions,.lb-filters,#management,#export-csv,#flight-table th:last-child,#flight-table td:last-child,.lb-message{display:none!important}.lb-main{padding:0;color:#111}.lb-report-grid{display:block}.lb-main .panel,.lb-stat{box-shadow:none;break-inside:avoid}.lb-main table{font-size:10px;white-space:normal}.lb-main td,.lb-main th{padding:5px}}
+
+/* Opaque, accessible record editor. Only the fields scroll; actions stay visible. */
+dialog.lb-dialog{background:#fff;color:var(--text);border:1px solid var(--line-strong);box-shadow:0 24px 70px rgba(8,21,33,.4);overflow:hidden;max-height:min(90vh,900px);max-height:min(90dvh,900px);color-scheme:light}
+dialog.lb-dialog::backdrop{background:rgba(8,21,33,.66)}
+.lb-dialog #record-form{display:flex;flex-direction:column;padding:0;max-height:min(90vh,900px);max-height:min(90dvh,900px);min-height:0;background:#fff}
+.lb-dialog-head{padding:16px 22px;flex:none;background:#f8f5ee;border-bottom:1px solid var(--line)}
+.lb-dialog-head h2{color:var(--ink);font-weight:700}
+.lb-dialog #record-fields{min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;padding:0 22px;background:#fff;scrollbar-gutter:stable}
+.lb-dialog .lb-form-grid{margin:20px 0;align-items:start}
+.lb-dialog .lb-field{color:var(--text)}
+.lb-dialog .lb-field input,.lb-dialog .lb-field select,.lb-dialog .lb-field textarea{background:#fff;color:var(--text);border-color:#c6cbd0}
+.lb-dialog .lb-field input:focus,.lb-dialog .lb-field select:focus,.lb-dialog .lb-field textarea:focus{outline:2px solid var(--gold-deep);outline-offset:1px}
+.lb-dialog .lb-field input[readonly],.lb-dialog .lb-field textarea[readonly],.lb-dialog .lb-field select:disabled{background:#f4f5f6;color:#455461}
+.lb-dialog-actions{flex:none;padding:14px 22px;background:#f8f5ee;border-top:1px solid var(--line);justify-content:flex-end}
+.lb-dialog #record-error{margin:0;padding:8px 22px;color:var(--red);background:var(--red-soft);flex:none}
+.lb-dialog #record-error:empty{display:none}
+@media(max-width:600px){.lb-dialog-head,.lb-dialog-actions{padding:12px 15px}.lb-dialog #record-fields{padding:0 15px}.lb-dialog #record-error{padding:8px 15px}}
+@media(max-width:430px){.lb-dialog .lb-form-grid{grid-template-columns:1fr}.lb-dialog-head h2{font-size:1.15rem}.lb-dialog #record-fields{scrollbar-gutter:auto}}
