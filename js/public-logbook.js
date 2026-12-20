@@ -22,12 +22,6 @@ function render(){
  $('review-note').textContent=reviewText(data);
  $('flight-count').textContent=data.review.total+' logged flights';
  $('experience-body').replaceChildren(...data.totals.map(t=>row([t.label+(data.categoryDiscrepancy&&['airplaneSEL','airplaneMEL'].includes(t.key)?' (as recorded)':''),fmt(t.carryover),fmt(t.detailed),fmt(t.career)])));
- $('aircraft-list').replaceChildren(...data.aircraft.map(a=>{
-   const block=el('div',null,'pub-aircraft'),top=el('div',null,'pub-aircraft-top'),meter=el('div',null,'pub-meter'),bar=el('div');
-   top.append(el('strong',a.model),el('strong',fmt(a.hours)+' h'));meter.append(bar);bar.style.width=Math.max(0,Math.min(100,100*a.hours/Math.max(...data.aircraft.map(x=>x.hours||0),1)))+'%';
-   block.append(top,meter,el('small',a.flights+' flights · PIC '+fmt(a.PIC)+' h · CFI '+fmt(a.instructionGiven)+' h'));return block;
- }));
- if(!data.aircraft.length)$('aircraft-list').append(el('p','No detailed aircraft records yet.'));
  $('aircraft-filter').replaceChildren(new Option('All aircraft',''),...data.aircraft.map(a=>new Option(a.model,a.model)));
  $('public-content').hidden=false;$('load-status').hidden=true;
  drawRows();
