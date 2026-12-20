@@ -1,4 +1,4 @@
-import {loadPublicLogbook,fmt,total,dateText,reviewText} from './public-logbook-data.js';
+import {loadPublicLogbook,fmt,total,reviewText} from './public-logbook-data.js';
 document.querySelector('[data-print]')?.addEventListener('click',()=>window.print());
 const fields=[['duration','Total recorded flight'],['instructionGiven','Flight instruction given'],['PIC','Pilot in command'],['crossCountry','Cross-country'],['airplaneMEL','Multi-engine'],['highPerformance','High performance'],['complex','Complex'],['actualInstrument','Actual instrument'],['simulatedInstrument','Simulated instrument'],['night','Night'],['simulatorFTD','Simulator / FTD'],['turbine','Turbine']];
 const status=document.querySelector('#resume-hours-status');
@@ -10,11 +10,8 @@ if(new URLSearchParams(location.search).get('cms-edit')==='1'){
   const group=document.querySelector('#resume-hours');
   for(const [key,label] of fields){
    const cell=document.createElement('div'),n=document.createElement('strong'),l=document.createElement('span'),value=total(d,key);
-   n.textContent=value===null?'Not recorded':fmt(value)+' h';l.textContent=label;cell.append(n,l);group.append(cell);
+   n.textContent=value===null?'Not recorded':fmt(value)+' h';l.textContent=label+(key==='airplaneMEL'&&d.categoryDiscrepancy?' (as recorded)':'');cell.append(n,l);group.append(cell);
   }
   group.hidden=false;
-  const coverage=document.querySelector('#resume-coverage');
-  coverage.textContent=d.coverage.last?'Individual digital entries through '+dateText(d.coverage.last)+'. Includes historical carryover where recorded.':'Historical carryover and detailed records are shown where recorded.';
-  coverage.hidden=false;
  }).catch(()=>{status.textContent='The flight logbook is temporarily unavailable. Please open the full logbook or contact Jerry for current recorded hours.';});
 }

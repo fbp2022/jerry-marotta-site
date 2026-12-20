@@ -15,7 +15,8 @@ export function dateText(date){
  if(!date)return 'Date not recorded';
  return new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
 }
+// A concise date and accuracy label replaces the lengthy public audit narrative.
 export function reviewText(data){
- if(!data.review.provisional)return 'Records marked reviewed. Historical coverage and individual qualifications should be confirmed with Jerry.';
- return 'Preliminary totals from the recorded paper-logbook migration. '+data.review.verified+' of '+data.review.total+' detailed flights have been reviewed. '+(data.categoryDiscrepancy?'Historical single- and multi-engine totals do not reconcile with the original total; aircraft-category hours are shown as written. ':'')+'These figures are not a certified or complete current career statement.';
+ const dated=data.coverage.last?'Individual entries through '+dateText(data.coverage.last):'Recorded flight experience';
+ return dated+(data.review.provisional?' · Pending reconciliation':' · Reviewed records');
 }
