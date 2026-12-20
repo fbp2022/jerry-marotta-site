@@ -578,7 +578,7 @@ updateReadingProgress();
 function loadCms() {
   return new Promise(resolve => {
     const script = document.createElement('script');
-    script.src = '/js/cms.js';
+    script.src = '/js/cms.js?v=3';
     script.onload = () => resolve(window.JMCMS ? window.JMCMS.load() : null);
     script.onerror = () => resolve(null);
     document.head.appendChild(script);

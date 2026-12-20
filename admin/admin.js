@@ -31,9 +31,6 @@
   ];
 
   var FACTS = [
-    {key: 'flight_hours', label: 'Flight hours', example: function (v) { return v + '+ Flight Hours'; },
-      hint: 'Enter the number only, for example 9,000. It updates every place the site says “8,500+ flight hours”.',
-      valid: function (v) { return /^\d{1,3}(,?\d{3})*$/.test(v); }, error: 'Use digits and an optional comma, like 9,000.'},
     {key: 'years', label: 'Years in aviation', example: function (v) { return v + '+ Years in Aviation'; },
       hint: 'Enter the number only, for example 36.',
       valid: function (v) { return /^\d{1,3}$/.test(v); }, error: 'Use a whole number, like 36.'},
@@ -349,14 +346,14 @@
       h('div', {class: 'stat-grid'},
         statCard('Testimonials', tPub, tDraft ? 'published · ' + tDraft + ' draft' + (tDraft === 1 ? '' : 's') : 'published', '#/testimonials'),
         statCard('Chronicles', cPub, cDraft ? 'published · ' + cDraft + ' draft' + (cDraft === 1 ? '' : 's') : 'published', '#/chronicles'),
-        statCard('Flight hours', facts.flight_hours + '+', facts.years + '+ years in aviation', '#/facts'),
+        statCard('Flight hours', 'Logbook', 'Manage career totals', '/admin/logbook/?mode=edit'),
         statCard('Page edits', edits, 'text blocks changed from the original', '#/page/home')),
       h('section', {class: 'panel'},
         h('div', {class: 'panel-head'}, h('h3', {text: 'Quick actions'})),
         h('div', {class: 'quick-grid'},
           quickAction('Add a testimonial', 'Add a new student testimonial to the website.', '#/testimonials/new'),
           quickAction('Write a Chronicle', 'Start a new story. It stays private until you publish it.', '#/chronicles/edit/new'),
-          quickAction('Update flight hours', 'Change hours, years, phone, or email everywhere at once.', '#/facts'),
+          quickAction('Update flight hours', 'Manage career totals and pilot qualifications.', '/admin/logbook/?mode=edit'),
           quickAction('Edit the home page', 'Change headings, descriptions, and buttons.', '#/page/home'))),
       h('section', {class: 'panel'},
         h('div', {class: 'panel-head'}, h('h3', {text: 'Recent changes'}), h('a', {href: '#/activity', text: 'See all'})),

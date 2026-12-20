@@ -15,7 +15,7 @@
   ].join(',');
 
   var ORIGINAL_FACTS = {
-    flight_hours: '8,500',
+    flight_hours: '8,200',
     years: '35',
     phone_display: '(865) 724-7251',
     phone_digits: '8657247251',
@@ -198,9 +198,9 @@
     var replacements = [];
     function add(key, pattern) {
       var next = facts[key];
-      if (next && next !== ORIGINAL_FACTS[key]) replacements.push({pattern: pattern, value: next});
+      if (next && (key === 'flight_hours' || next !== ORIGINAL_FACTS[key])) replacements.push({pattern: pattern, value: next});
     }
-    add('flight_hours', /8,500/g);
+    add('flight_hours', /8,200|8,500/g);
     add('years', /\b35(?=\+|\s+years)/gi);
     add('phone_display', new RegExp(escapeRegExp(ORIGINAL_FACTS.phone_display), 'g'));
     add('email', new RegExp(escapeRegExp(ORIGINAL_FACTS.email), 'gi'));

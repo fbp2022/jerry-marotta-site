@@ -5,7 +5,7 @@ import {routeLogbook} from '../../_lib/logbook.js';
 import {json, error, readJson, HttpError, cleanText, newId, sanitizeHtml} from '../../_lib/util.js';
 
 const STATUSES = new Set(['draft', 'published']);
-const FACT_KEYS = new Set(['flight_hours', 'years', 'phone_display', 'phone_digits', 'email']);
+const FACT_KEYS = new Set(['years', 'phone_display', 'phone_digits', 'email']);
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export async function onRequest({request, env, params}) {

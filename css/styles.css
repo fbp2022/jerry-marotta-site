@@ -71,7 +71,7 @@ h1 span{color:var(--gold-light)}
 .instrument-ring::after{inset:32%;border-style:solid}
 .altimeter{position:absolute;right:18%;top:33%;width:178px;height:178px;border-radius:50%;border:6px solid #1d3444;background:#07111a;box-shadow:0 0 0 2px rgba(223,183,104,.35),0 28px 60px rgba(0,0,0,.38);display:grid;place-items:center}
 .altimeter::before{content:'';width:4px;height:68px;background:var(--gold-light);position:absolute;bottom:50%;left:50%;transform-origin:bottom;transform:translateX(-50%) rotate(37deg);border-radius:2px}
-.altimeter::after{content:'8500+';font-family:'Bebas Neue';font-size:2rem;letter-spacing:2px;color:white;transform:translateY(27px)}
+.altimeter::after{content:'8200+';font-family:'Bebas Neue';font-size:2rem;letter-spacing:2px;color:white;transform:translateY(27px)}
 .visual-caption{position:absolute;left:55px;bottom:54px;max-width:330px}
 .visual-caption small{color:var(--gold-light);text-transform:uppercase;letter-spacing:2px;font-size:.66rem}
 .visual-caption strong{display:block;font-family:'Bebas Neue';font-size:2.5rem;line-height:1;color:white;letter-spacing:2px;margin-top:10px}
