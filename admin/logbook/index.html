@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-cms-admin>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#081521">
+<title>Pilot logbook · Jerry Marotta Aviation</title>
+<link rel="stylesheet" href="/css/admin.css"><link rel="stylesheet" href="/css/logbook.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"></head>
+<body>
+<a class="skip" href="#logbook-content">Skip to content</a>
+<header class="lb-header">
+  <a class="lb-brand" href="/admin/"><img src="/images/winged-compass-logo.png" alt=""><span>Jerry Marotta Aviation<small>Pilot records</small></span></a>
+  <nav aria-label="Logbook views"><a href="?mode=view" id="view-link">Experience report</a><a href="?mode=edit" id="edit-link">Manage logbook</a><a href="/admin/">Website admin</a></nav>
+  <a class="lb-signout" href="/cdn-cgi/access/logout">Sign out</a>
+</header>
+<main id="logbook-content" class="lb-main">
+  <div class="lb-heading"><div><p class="lb-kicker">Jerry Marotta</p><h1 id="lb-title">Digital flight logbook</h1><p id="lb-subtitle">Private aircraft and flight experience records.</p></div><div id="top-actions" class="lb-actions"></div></div>
+  <p id="message" role="status" aria-live="polite" class="lb-message">Loading secure pilot records…</p>
+  <div id="protected-content" hidden>
+    <section id="summary" aria-label="Experience summary"></section>
+    <section id="management" class="panel" hidden><div class="panel-head"><h2>Manage records</h2></div><div class="lb-actions"><button class="btn primary" id="new-flight">New flight</button><button class="btn" id="carryover-edit">Edit career carryover</button><button class="btn" id="new-endorsement">New endorsement</button><label class="btn" for="import-file">Import draft JSON</label><input type="file" accept=".json,application/json" id="import-file" class="sr-only"><button class="btn" id="backup-json">Export backup JSON</button></div><p class="muted">Review the imported source fields and resolve discrepancies before marking records verified. Repeat imports preserve existing IDs.</p><div id="import-preview" hidden></div></section>
+    <div id="report-grid" class="lb-report-grid"><section class="panel"><h2>Experience breakdown</h2><p class="muted">Recorded hours by category; career totals include the historical carryover only where available.</p><div class="lb-table-scroll" id="experience"></div></section><section class="panel"><h2>Aircraft breakdown</h2><p class="muted">Detailed flights only. Historical aircraft-specific hours are not inferred.</p><div id="aircraft"></div></section></div>
+    <section class="panel"><div class="panel-head"><div><h2>Flight entries</h2><p class="muted">Search and filter the individually recorded flights.</p></div><button id="export-csv" class="btn">Export displayed CSV</button></div>
+      <div class="lb-filters"><label>Search<input id="filter-search" type="search" placeholder="Aircraft, route, source…"></label><label>Aircraft<select id="filter-aircraft"><option value="">All aircraft</option></select></label><label>Review status<select id="filter-status"><option value="">All records</option><option value="draft_needs_review">Needs review</option><option value="verified">Verified</option></select></label><label>From<input id="filter-start" type="date"></label><label>Through<input id="filter-end" type="date"></label><button class="btn" id="clear-filters">Clear</button></div>
+      <p id="filtered-summary" class="muted"></p><div class="lb-table-scroll"><table id="flight-table"><thead><tr><th>Date</th><th>Aircraft</th><th>Route</th><th>Total</th><th>PIC</th><th>Instruction</th><th>Instrument sim.</th><th>Status</th><th>Record</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <section class="panel"><h2>Flight reviews &amp; endorsements</h2><p class="muted">Historical records only; this does not verify current currency or recreate signatures.</p><div id="endorsements" class="lb-table-scroll"></div></section>
+    <section class="panel" id="reconciliation"><h2>Source reconciliation</h2><p class="muted">Paper totals and calculated row totals are kept separate. Resolve discrepancies with Jerry before using the report as an employment record.</p><div id="audit"></div></section>
+  </div>
+</main>
+<dialog id="record-dialog" class="lb-dialog"><form id="record-form"><div class="lb-dialog-head"><h2 id="dialog-title">Record</h2><button type="button" class="btn" id="close-dialog">Close</button></div><div id="record-fields"></div><p role="alert" id="record-error" class="lb-error"></p><div class="lb-dialog-actions"><button type="button" class="btn" id="cancel-record">Cancel</button><button type="submit" class="btn primary" id="save-record">Save record</button></div></form></dialog>
+<script type="module" src="/js/logbook-ui.js"></script>
+</body></html>

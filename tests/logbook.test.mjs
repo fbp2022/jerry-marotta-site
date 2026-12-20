@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {normalizeFlight,normalizeImport,normalizeCarryover,aircraftBreakdown,totals,flightsCsv} from '../js/logbook-core.js';
+import {routeLogbook} from '../functions/_lib/logbook.js';
+import {onRequest} from '../functions/api/admin/[[path]].js';
+const fixture={id:'flight-test',date:'2025-01-01',duration:1.5,airplaneSEL:1.5,PIC:1.5,aircraftModel:'C172',aircraftIdentifierRaw:'N12345',routeRaw:'AAA-BBB',remarksPartial:'=1+2'};
+const payload={schema:'jerry-logbook-draft-v1',entries:[{...fixture,status:'verified'}],carryover:{total:10,airplaneSEL:10},endorsements:[]};
+test('import preserves recorded values, forces draft, separates unknowns',()=>{let x=normalizeImport(payload);assert.equal(x.entries[0].status,'draft_needs_review');assert.equal(totals(x.entries,x.carryover).duration.career,11.5);assert.equal(totals(x.entries,x.carryover).night.career,null);assert.equal(aircraftBreakdown(x.entries)[0].hours,1.5);assert.match(flightsCsv(x.entries),/"'=1\+2"/);});
+test('reject invalid values, duplicate IDs and contradictory verified totals',()=>{assert.throws(()=>normalizeFlight({...fixture,duration:-1}));assert.throws(()=>normalizeFlight({...fixture,date:'2025-02-30'}));assert.throws(()=>normalizeFlight({...fixture,status:'verified',PIC:2}));assert.throws(()=>normalizeFlight({...fixture,status:'verified',reviewFlags:['open']}));assert.throws(()=>normalizeCarryover({status:'verified',total:5,airplaneSEL:5,airplaneMEL:1}));assert.throws(()=>normalizeImport({...payload,entries:[fixture,fixture]}));});
+const url='https://jerry-marotta-aviation.pages.dev/api/admin/logbook', email='test@example.com';
+function req(method,body,origin=new URL(url).origin){return new Request(url,{method,headers:{Origin:origin,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});}
+function d1(){const raw=new DatabaseSync(':memory:');raw.exec('CREATE TABLE audit_log (email TEXT,action TEXT,entity TEXT,entity_id TEXT,summary TEXT)');function prep(sql,args=[]){return {bind(...a){return prep(sql,a);},async all(){return {results:raw.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(raw.prepare(sql).run(...args).changes)}};}};}return {raw,prepare:prep,async batch(xs){raw.exec('BEGIN');try{let out=[];for(const x of xs)out.push(await x.run());raw.exec('COMMIT');return out;}catch(e){raw.exec('ROLLBACK');throw e;}}};}
+test('Access fails closed before database access',async()=>{const db={prepare(){throw Error('must never call');}};const r=await onRequest({request:req('GET'),env:{DB:db,ACCESS_TEAM_DOMAIN:'example.com',ACCESS_AUD:'aud',ADMIN_EMAILS:email},params:{path:['logbook']}});assert.equal(r.status,401);});
+test('auth route data operations: same-origin, idempotency, update revision and audit',async()=>{const db=d1();await assert.rejects(()=>routeLogbook('POST','import',req('POST',payload,'https://wrong.example'),db,email),e=>e.status===403);
+let r=await routeLogbook('POST','import',req('POST',payload),db,email);assert.equal((await r.json()).inserted,3);
+r=await routeLogbook('POST','import',req('POST',payload),db,email);assert.equal((await r.json()).inserted,0);
+r=await routeLogbook('GET',undefined,req('GET'),db,email);assert.equal(r.headers.get('cache-control'),'no-store');assert.equal((await r.json()).records.length,3);
+const b={kind:'flight',id:fixture.id,payload:{...fixture,status:'verified'},expectedRevision:1};
+r=await routeLogbook('PUT',undefined,req('PUT',b),db,email);assert.equal(r.status,200);
+await assert.rejects(()=>routeLogbook('PUT',undefined,req('PUT',b),db,email),e=>e.status===409);
+assert.equal(db.raw.prepare("SELECT count(*) AS n FROM audit_log WHERE action='update'").get().n,1);
+});
