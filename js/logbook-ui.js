@@ -116,13 +116,16 @@ $('backup-json').onclick=()=>download('Jerry_Marotta_Logbook_Backup.json',JSON.s
 for(const id of ['filter-search','filter-aircraft','filter-status','filter-start','filter-end'])$(id).addEventListener('input',renderFlights);
 $('clear-filters').onclick=()=>{for(const id of ['filter-search','filter-aircraft','filter-status','filter-start','filter-end'])$(id).value='';renderFlights();};
 $('new-flight').onclick=()=>openRecord(null,'flight');$('carryover-edit').onclick=()=>openRecord(carry,'carryover');$('new-endorsement').onclick=()=>openRecord(null,'endorsement');
-$('import-file').onchange=async()=>{
- const file=$('import-file').files[0];if(!edit||!file)return;const box=$('import-preview');box.hidden=false;
- try{if(file.size>512000)throw new Error('Import file exceeds 512 KB.');const raw=JSON.parse(await file.text()),p=normalizeImport(raw);
+function previewImport(raw){
+ const box=$('import-preview');box.hidden=false;
+ try{const p=normalizeImport(raw);
  const details=el('p',p.entries.length+' flights · '+fmt(totals(p.entries).duration.period)+' hours · '+p.endorsements.length+' endorsements. Existing IDs will not be overwritten.');
- const go=btn('Import as draft',async()=>{go.disabled=true;try{const result=await api('POST','/import',raw);box.hidden=true;$('import-file').value='';await refresh();message('Import complete: '+result.inserted+' new records, '+result.existing+' existing records preserved.');}catch(e){message(e.message,true);go.disabled=false;}},'btn primary');
+ const go=btn('Import as draft',async()=>{go.disabled=true;try{const result=await api('POST','/import',raw);box.hidden=true;$('import-file').value='';$('import-text').value='';await refresh();message('Import complete: '+result.inserted+' new records, '+result.existing+' existing records preserved.');}catch(e){message(e.message,true);go.disabled=false;}},'btn primary');
  set(box,details,go,btn('Cancel',()=>{box.hidden=true;$('import-file').value='';}));}catch(e){set(box,el('p',e.message,'lb-error'));$('import-file').value='';}
-};
+}
+function parseDraft(text){try{if(text.length>512000)throw new Error('Import exceeds 512 KB.');previewImport(JSON.parse(text));}catch(e){$('import-preview').hidden=false;set($('import-preview'),el('p',e.message,'lb-error'));}}
+$('import-file').onchange=async()=>{const file=$('import-file').files[0];if(!edit||!file)return;try{if(file.size>512000)throw new Error('Import exceeds 512 KB.');parseDraft(await file.text());}catch(e){message(e.message,true);}};
+$('preview-text').onclick=()=>{if(edit)parseDraft($('import-text').value);};
 $('management').hidden=!edit;$('lb-title').textContent=edit?'Manage digital logbook':'Digital flight logbook';$(edit?'edit-link':'view-link').setAttribute('aria-current','page');
 set($('top-actions'),link(edit?'View experience report':'Manage logbook','?mode='+(edit?'view':'edit')),btn('Print experience report',()=>window.print(),'btn primary'));
 refresh().catch(e=>message(e.message,true));
