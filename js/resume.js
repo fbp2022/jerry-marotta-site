@@ -1,4 +1,4 @@
-import {loadPublicLogbook,fmt,total,reviewText} from './public-logbook-data.js';
+import {loadPublicLogbook,fmt,total,reviewText,aircraftTypes} from './public-logbook-data.js';
 document.querySelector('[data-print]')?.addEventListener('click',()=>window.print());
 const fields=[['duration','Total recorded flight'],['instructionGiven','Flight instruction given'],['PIC','Pilot in command'],['crossCountry','Cross-country'],['airplaneMEL','Multi-engine'],['highPerformance','High performance'],['complex','Complex'],['actualInstrument','Actual instrument'],['simulatedInstrument','Simulated instrument'],['night','Night'],['simulatorFTD','Simulator / FTD'],['turbine','Turbine']];
 const status=document.querySelector('#resume-hours-status');
@@ -13,5 +13,8 @@ if(new URLSearchParams(location.search).get('cms-edit')==='1'){
    n.textContent=value===null?'Not recorded':fmt(value)+' h';l.textContent=label+(key==='airplaneMEL'&&d.categoryDiscrepancy?' (as recorded)':'');cell.append(n,l);group.append(cell);
   }
   group.hidden=false;
+  const types=aircraftTypes(d), list=document.querySelector('#resume-aircraft-types');
+  list.replaceChildren(...types.map(model=>{const li=document.createElement('li');li.textContent=model;return li;}));
+  document.querySelector('#resume-aircraft-section').hidden=!types.length;
  }).catch(()=>{status.textContent='The flight logbook is temporarily unavailable. Please open the full logbook or contact Jerry for current recorded hours.';});
 }

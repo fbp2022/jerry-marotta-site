@@ -1,4 +1,4 @@
-import {loadPublicLogbook,fmt,total,dateText,reviewText} from './public-logbook-data.js';
+import {loadPublicLogbook,fmt,total,dateText,reviewText,aircraftTypes} from './public-logbook-data.js';
 const $=id=>document.getElementById(id);
 const el=(name,content,cls)=>{const n=document.createElement(name);if(content!=null)n.textContent=content;if(cls)n.className=cls;return n;};
 const stats=[['duration','Recorded total'],['PIC','Pilot in command'],['instructionGiven','Flight instruction given'],['crossCountry','Cross-country']];
@@ -22,7 +22,10 @@ function render(){
  $('review-note').textContent=reviewText(data);
  $('flight-count').textContent=data.review.total+' logged flights';
  $('experience-body').replaceChildren(...data.totals.map(t=>row([t.label+(data.categoryDiscrepancy&&['airplaneSEL','airplaneMEL'].includes(t.key)?' (as recorded)':''),fmt(t.carryover),fmt(t.detailed),fmt(t.career)])));
- $('aircraft-filter').replaceChildren(new Option('All aircraft',''),...data.aircraft.map(a=>new Option(a.model,a.model)));
+ const types=aircraftTypes(data);
+ $('public-aircraft-types').replaceChildren(...types.map(model=>el('li',model)));
+ $('aircraft-list-panel').hidden=!types.length;
+ $('aircraft-filter').replaceChildren(new Option('All aircraft',''),...[...new Set(data.flights.map(f=>f.aircraftModel))].sort().map(model=>new Option(model,model)));
  $('public-content').hidden=false;$('load-status').hidden=true;
  drawRows();
 }

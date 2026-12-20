@@ -1,4 +1,4 @@
-import {HOURS,COUNTS,totals,aircraftBreakdown,flightsCsv,normalizeImport,normalizeFlight,normalizeCarryover} from './logbook-core.js';
+import {HOURS,COUNTS,totals,aircraftBreakdown,flightsCsv,normalizeImport,normalizeFlight,normalizeCarryover,normalizeAircraftType,aircraftTypeKey,listAircraftTypes} from './logbook-core.js';
 const $=id=>document.getElementById(id);
 const secure=/^(?:[a-z0-9-]+\.)?jerry-marotta-aviation\.pages\.dev$/.test(location.hostname);
 const edit=new URLSearchParams(location.search).get('mode')==='edit';
@@ -43,7 +43,28 @@ function render(){
  set($('experience'),table(['Category','Carryover','Detailed','Career*'],breakdown,[1,2,3]));
  const ac=aircraftBreakdown(flights);
  const prior=$('filter-aircraft').value;set($('filter-aircraft'),new Option('All aircraft',''),...ac.map(a=>new Option(a.model,a.model)));$('filter-aircraft').value=ac.some(a=>a.model===prior)?prior:'';
- renderFlights();renderEndorsements();renderAudit();
+ renderAircraftTypes(flights);renderFlights();renderEndorsements();renderAudit();
+}
+function renderAircraftTypes(flights){
+ const manual=records.filter(r=>r.kind==='aircraft'), byKey=new Map(manual.map(r=>[aircraftTypeKey(r.payload.model),r]));
+ const types=listAircraftTypes(flights,manual.map(r=>r.payload));
+ $('new-aircraft').hidden=!edit;
+ const list=el('ul',null,'lb-aircraft-list');
+ for(const model of types){
+  const item=el('li'),name=el('strong',model),entry=byKey.get(aircraftTypeKey(model));
+  item.append(name);
+  if(edit){
+   const actions=el('div',null,'lb-aircraft-actions');
+   if(entry)actions.append(btn('Edit',()=>openRecord(entry)),btn('Remove',async()=>{
+    if(!confirm('Remove '+model+' from the manually entered aircraft list? Aircraft mentioned in a flight record will still appear.'))return;
+    try{await api('DELETE','',{kind:'aircraft',id:entry.id,expectedRevision:entry.revision});await refresh();message('Aircraft type removed.');}catch(e){message(e.message,true);}
+   }));
+   else actions.append(btn('Set display name',()=>openRecord({kind:'aircraft',id:newId('aircraft'),payload:{model},revision:null})));
+   item.append(actions);
+  }
+  list.append(item);
+ }
+ set($('aircraft-types'),types.length?list:el('p','No aircraft types recorded yet.','muted'));
 }
 function renderFlights(){
  const q=$('filter-search').value.trim().toLowerCase(),a=$('filter-aircraft').value,s=$('filter-status').value,start=$('filter-start').value,end=$('filter-end').value;
@@ -73,12 +94,16 @@ function field(parent,key,label,value,type='text',opts=null){
 function openRecord(r,kind='flight'){
  active=r||{kind,id:kind==='carryover'?'career':newId(kind),payload:{status:kind==='carryover'?'as_written_unreconciled':kind==='flight'?'draft_needs_review':'needs_review'},revision:null};
  const o=active.payload,k=active.kind,g=el('div',null,'lb-form-grid');
- $('dialog-title').textContent=k==='flight'?'Flight record':k==='carryover'?'Historical career carryover':'Endorsement record';
+ $('dialog-title').textContent=k==='flight'?'Flight record':k==='carryover'?'Historical career carryover':k==='aircraft'?'Aircraft type':'Endorsement record';
  if(k==='flight'){
   field(g,'date','Confirmed date',o.date,'date');field(g,'dateProvisional','Source / provisional date',o.dateProvisional);field(g,'aircraftModel','Aircraft make / model',o.aircraftModel);
   field(g,'aircraftIdentifierRaw','Aircraft identifier',o.aircraftIdentifierRaw);field(g,'routeRaw','Route as logged',o.routeRaw);field(g,'status','Review status',o.status,'text',[['draft_needs_review','Needs review'],['verified','Verified']]);
   const hd=el('h3','Flight experience');g.append(hd);fields.forEach(([key,label])=>field(g,key,label,o[key],'number'));
   field(g,'approachDetails','Approach details',o.approachDetails,'textarea');field(g,'remarksPartial','Remarks',o.remarksPartial,'textarea');field(g,'sourceFile','Source image file',o.source?.file);field(g,'sourceRow','Source row',o.source?.row,'number');field(g,'reviewFlags','Open review flags (one per line; clear only after review)',o.reviewFlags?.join('\n'),'textarea');
+ }else if(k==='aircraft'){
+  const input=field(g,'model','Aircraft make / model',o.model);
+  input.required=true;input.maxLength=80;input.placeholder='e.g. Cessna 172';
+  const help=el('p','Only the aircraft name is saved. No flight hours are required.','muted');help.style.gridColumn='1 / -1';g.append(help);
  }else if(k==='carryover'){
   field(g,'status','Review status',o.status,'text',[['as_written_unreconciled','As written / unreconciled'],['verified','Verified']]);field(g,'source','Carryover source',o.source);
   fields.forEach(([key,label])=>field(g,key==='duration'?'total':key,label,o[key==='duration'?'total':key],'number'));
@@ -92,6 +117,7 @@ function formValue(name){const f=$('record-form').elements.namedItem(name);retur
 function numeric(name){const v=formValue(name);return v===''?null:Number(v);}
 function makePayload(){
  const k=active.kind,p={...active.payload};
+ if(k==='aircraft')return normalizeAircraftType({model:formValue('model')});
  if(k==='flight'){
   Object.assign(p,{id:active.id,date:formValue('date')||null,dateProvisional:formValue('dateProvisional'),aircraftModel:formValue('aircraftModel'),aircraftIdentifierRaw:formValue('aircraftIdentifierRaw'),routeRaw:formValue('routeRaw'),status:formValue('status'),approachDetails:formValue('approachDetails'),remarksPartial:formValue('remarksPartial'),source:{file:formValue('sourceFile'),row:numeric('sourceRow')},reviewFlags:formValue('reviewFlags').split('\n').filter(x=>x.trim())});
   fields.forEach(([key])=>p[key]=numeric(key));return normalizeFlight(p);
@@ -111,14 +137,14 @@ $('record-form').onsubmit=async e=>{
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('export-csv').onclick=()=>download('Jerry_Marotta_Flight_Records.csv',flightsCsv(selected.map(r=>r.payload)),'text/csv;charset=utf-8');
-$('backup-json').onclick=()=>download('Jerry_Marotta_Logbook_Backup.json',JSON.stringify({schema:'jerry-logbook-draft-v1',entries:rows.map(r=>r.payload),carryover:carry?.payload||null,endorsements:endorsements.map(r=>r.payload),sourceNote:audit?.sourceNote||'',audit:audit?.pages||[],draftWarnings:audit?.draftWarnings||[]},null,2),'application/json');
+$('backup-json').onclick=()=>download('Jerry_Marotta_Logbook_Backup.json',JSON.stringify({schema:'jerry-logbook-draft-v1',entries:rows.map(r=>r.payload),carryover:carry?.payload||null,endorsements:endorsements.map(r=>r.payload),aircraftTypes:records.filter(r=>r.kind==='aircraft').map(r=>({id:r.id,...r.payload})),sourceNote:audit?.sourceNote||'',audit:audit?.pages||[],draftWarnings:audit?.draftWarnings||[]},null,2),'application/json');
 for(const id of ['filter-search','filter-aircraft','filter-status','filter-start','filter-end'])$(id).addEventListener('input',renderFlights);
 $('clear-filters').onclick=()=>{for(const id of ['filter-search','filter-aircraft','filter-status','filter-start','filter-end'])$(id).value='';renderFlights();};
-$('new-flight').onclick=()=>openRecord(null,'flight');$('carryover-edit').onclick=()=>openRecord(carry,'carryover');$('new-endorsement').onclick=()=>openRecord(null,'endorsement');
+$('new-aircraft').onclick=()=>openRecord(null,'aircraft');$('new-flight').onclick=()=>openRecord(null,'flight');$('carryover-edit').onclick=()=>openRecord(carry,'carryover');$('new-endorsement').onclick=()=>openRecord(null,'endorsement');
 function previewImport(raw){
  const box=$('import-preview');box.hidden=false;
  try{const p=normalizeImport(raw);
- const details=el('p',p.entries.length+' flights · '+fmt(totals(p.entries).duration.period)+' hours · '+p.endorsements.length+' endorsements. Existing IDs will not be overwritten.');
+ const details=el('p',p.entries.length+' flights · '+fmt(totals(p.entries).duration.period)+' hours · '+p.endorsements.length+' endorsements · '+p.aircraftTypes.length+' aircraft types. Existing IDs will not be overwritten.');
  const go=btn('Import as draft',async()=>{go.disabled=true;try{const result=await api('POST','/import',raw);box.hidden=true;$('import-file').value='';$('import-text').value='';await refresh();message('Import complete: '+result.inserted+' new records, '+result.existing+' existing records preserved.');}catch(e){message(e.message,true);go.disabled=false;}},'btn primary');
  set(box,details,go,btn('Cancel',()=>{box.hidden=true;$('import-file').value='';}));}catch(e){set(box,el('p',e.message,'lb-error'));$('import-file').value='';}
 }

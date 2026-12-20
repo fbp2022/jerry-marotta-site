@@ -21,3 +21,21 @@ r=await routeLogbook('PUT',undefined,req('PUT',b),db,email);assert.equal(r.statu
 await assert.rejects(()=>routeLogbook('PUT',undefined,req('PUT',b),db,email),e=>e.status===409);
 assert.equal(db.raw.prepare("SELECT count(*) AS n FROM audit_log WHERE action='update'").get().n,1);
 });
+
+test('aircraft registry creates, edits, removes and backs up types separately from flight time',async()=>{
+ const db=d1(), model={kind:'aircraft',id:'aircraft-1',payload:{model:'Cessna 172'}};
+ await assert.rejects(()=>routeLogbook('POST',undefined,req('POST',model,'https://wrong.example'),db,email),e=>e.status===403);
+ await routeLogbook('POST',undefined,req('POST',model),db,email);
+ await assert.rejects(()=>routeLogbook('POST',undefined,req('POST',{...model,id:'aircraft-2',payload:{model:' c172 '}}),db,email),e=>e.status===409);
+ await assert.rejects(()=>routeLogbook('POST',undefined,req('POST',{...model,id:'aircraft-2',payload:{model:'   '}}),db,email),e=>e.status===400);
+ const backup={...payload,aircraftTypes:[{id:'aircraft-1',model:'Cessna 172'},{id:'aircraft-2',model:'Cessna 182'}]};
+ const imp=await routeLogbook('POST','import',req('POST',backup),db,email);assert.equal((await imp.json()).inserted,4);
+ const edited={...model,payload:{model:'Cessna 172S'},expectedRevision:1};
+ await routeLogbook('PUT',undefined,req('PUT',edited),db,email);
+ await assert.rejects(()=>routeLogbook('PUT',undefined,req('PUT',edited),db,email),e=>e.status===409);
+ const r=await routeLogbook('GET',undefined,req('GET'),db,email);const records=(await r.json()).records;
+ assert.equal(records.find(x=>x.id==='aircraft-1').payload.model,'Cessna 172S');assert.equal(records.filter(x=>x.kind==='aircraft').length,2);
+ await routeLogbook('DELETE',undefined,req('DELETE',{kind:'aircraft',id:'aircraft-1',expectedRevision:2}),db,email);
+ const finish=await routeLogbook('GET',undefined,req('GET'),db,email);assert.equal((await finish.json()).records.filter(x=>x.kind==='aircraft').length,1);
+ assert.equal(db.raw.prepare("SELECT count(*) AS n FROM logbook_records WHERE kind='flight'").get().n,1);
+});

@@ -20,3 +20,8 @@ export function reviewText(data){
  const dated=data.coverage.last?'Individual entries through '+dateText(data.coverage.last):'Recorded flight experience';
  return dated+(data.review.provisional?' · Pending reconciliation':' · Reviewed records');
 }
+
+// Compatibility while the public API and frontend deployments roll out.
+export function aircraftTypes(data){
+ return Array.isArray(data.aircraftTypes)?data.aircraftTypes:[...new Set(data.flights.map(f=>f.aircraftModel).filter(v=>v&&v!=='Unspecified'))].sort((a,b)=>a.localeCompare(b));
+}

@@ -53,6 +53,24 @@ export function normalizeAudit(raw){
   return {sourceNote:clean(raw?.sourceNote,2000),draftWarnings:noteList(raw?.draftWarnings),pages:Array.isArray(raw?.audit)?raw.audit.slice(0,100).map(p=>({source:clean(p.source,120),page:Number.isInteger(p.page)?p.page:null,rowCount:Number.isInteger(p.rowCount)?p.rowCount:null,handwrittenPageTotals:pickNumbers(p.handwrittenPageTotals),calculated:pickNumbers(p.calculated),notices:noteList(p.notices)})):[]};
 }
 function pickNumbers(v){const out={};for(const [k,n] of Object.entries(v||{})){if(/^[A-Za-z]+$/.test(k)&& (n===null||typeof n==='number'&&Number.isFinite(n)))out[k]=n;}return out;}
+// Aircraft experience is independent of logged hours and does not imply a rating.
+export function aircraftTypeKey(model){
+  const value=String(model||'').trim().replace(/\s+/g,' ').toUpperCase();
+  const cessna=value.match(/^(?:CESSNA|C)[ -]*(\d{3}[A-Z0-9]*)$/);
+  return cessna?'CESSNA '+cessna[1]:value;
+}
+export function normalizeAircraftType(raw){
+  const model=typeof raw?.model==='string'?raw.model.trim().replace(/\s+/g,' '):'';
+  if(!model||model.length>80||!/[a-z0-9]/i.test(model)||/[<>]/.test(model))throw new Error('Enter an aircraft make and model (up to 80 characters).');
+  return {model};
+}
+export function listAircraftTypes(flights,manual=[]){
+  const byKey=new Map();
+  for(const model of [...flights.map(f=>f.aircraftModel),...manual.map(a=>a.model)]){
+    if(typeof model==='string'&&model.trim()&&model!=='Unspecified')byKey.set(aircraftTypeKey(model),model.trim());
+  }
+  return [...byKey.values()].sort((a,b)=>a.localeCompare(b));
+}
 export function normalizeImport(raw){
   if(raw?.schema!=='jerry-logbook-draft-v1')throw new Error('Select a compatible Jerry logbook JSON import.');
   if(!Array.isArray(raw.entries)||!raw.entries.length||raw.entries.length>75)throw new Error('Import 1–75 flights at a time.');
@@ -60,7 +78,9 @@ export function normalizeImport(raw){
   if(new Set(entries.map(x=>x.id)).size!==entries.length)throw new Error('Duplicate ID within import.');
   const endorsements=(Array.isArray(raw.endorsements)?raw.endorsements:[]).map((e,i)=>normalizeEndorsement({...e,id:e.id||'endorsement-'+(i+1)}));
   if(endorsements.length>15||new Set(endorsements.map(x=>x.id)).size!==endorsements.length)throw new Error('Invalid endorsements in import.');
-  return {entries,carryover:raw.carryover?normalizeCarryover(raw.carryover):null,endorsements,audit:normalizeAudit(raw)};
+  const aircraftTypes=(Array.isArray(raw.aircraftTypes)?raw.aircraftTypes:[]).map(a=>{if(!idPattern.test(a.id||''))throw new Error('Invalid aircraft type ID.');return {id:a.id,...normalizeAircraftType(a)};});
+  if(aircraftTypes.length>100||new Set(aircraftTypes.map(a=>a.id)).size!==aircraftTypes.length||new Set(aircraftTypes.map(a=>aircraftTypeKey(a.model))).size!==aircraftTypes.length)throw new Error('Duplicate or too many aircraft types.');
+  return {entries,aircraftTypes,carryover:raw.carryover?normalizeCarryover(raw.carryover):null,endorsements,audit:normalizeAudit(raw)};
 }
 export function totals(entries,carryover=null){
   const out={};

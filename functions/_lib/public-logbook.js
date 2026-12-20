@@ -1,6 +1,6 @@
 // Explicit public projection: no source files, record IDs, full aircraft identifiers,
 // student remarks, audit notes, endorsements, or unconfirmed routes leave the admin.
-import {HOURS,validDate,totals,aircraftBreakdown} from '../../js/logbook-core.js';
+import {HOURS,validDate,totals,aircraftBreakdown,listAircraftTypes} from '../../js/logbook-core.js';
 const numeric=(value)=>typeof value==='number'&&Number.isFinite(value)&&value>=0?value:null;
 const text=(value,max=60)=>typeof value==='string'?value.trim().slice(0,max):'';
 const publicDate=f=>{
@@ -26,5 +26,5 @@ export function publicLogbook(records){
   const dates=rows.map(f=>f.date).filter(Boolean).sort();
   return {version:1,review,coverage:{first:dates[0]||null,last:dates.at(-1)||null,undated:rows.filter(f=>!f.date).length},categoryDiscrepancy:!!discrepancy,
     totals:HOURS.map(([key,label])=>({key,label,carryover:calculated[key].base,detailed:calculated[key].period,career:calculated[key].career,recordedRows:calculated[key].reportedRows})),
-    aircraft:aircraftBreakdown(rows),flights:rows};
+    aircraftTypes:listAircraftTypes(rows,records.filter(r=>r.kind==='aircraft').map(r=>r.payload)),aircraft:aircraftBreakdown(rows),flights:rows};
 }
