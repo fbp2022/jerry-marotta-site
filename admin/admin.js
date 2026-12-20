@@ -23,6 +23,7 @@
   var PAGES = [
     {id: 'home', label: 'Home', path: '/'},
     {id: 'about', label: 'About', path: '/about/'},
+    {id: 'resume', label: 'Professional résumé', path: '/resume/'},
     {id: 'training', label: 'Training', path: '/training/'},
     {id: 'chronicles', label: 'Chronicles page', path: '/chronicles/'},
     {id: 'book', label: 'Book a Lesson', path: '/book/'},
@@ -1338,3 +1339,4 @@
       renderBlocked(err);
     });
 })();
+

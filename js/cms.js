@@ -9,7 +9,7 @@
   var EXCLUDE = [
     '#view-article', '#booking-form', 'dialog', 'script', 'style', 'svg',
     '[data-testimonial-list]', '[data-yelp-excerpt-list]',
-    '[data-review-average]', '[data-review-count]', '[data-review-stars]',
+    '[data-review-average]', '[data-review-count]', '[data-review-stars]', '[data-logbook-live]',
     '[data-yelp-live-rating]', '[data-yelp-live-count]', '[data-yelp-live-updated]', '[data-yelp-live-stars]',
     '#device-flow-heading', '#device-flow-copy', '#form-status', '.booking-progress'
   ].join(',');
@@ -209,7 +209,7 @@
       var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       var node;
       while ((node = walker.nextNode())) {
-        if (node.parentElement && node.parentElement.closest('script,style')) continue;
+        if (node.parentElement && node.parentElement.closest('script,style,[data-logbook-live]')) continue;
         var text = node.nodeValue;
         replacements.forEach(function (r) { text = text.replace(r.pattern, r.value); });
         if (text !== node.nodeValue) node.nodeValue = text;
@@ -370,6 +370,7 @@
   function pointAdminLinks() {
     document.querySelectorAll('a.footer-admin, a[href="/admin/"]').forEach(function (a) {
       a.setAttribute('href', ADMIN_URL);
+
     });
   }
 
@@ -424,3 +425,4 @@
     load().then(apply);
   }
 })();
+
