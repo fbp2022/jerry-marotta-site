@@ -1,4 +1,4 @@
-import {HOURS,COUNTS,totals,aircraftBreakdown,flightsCsv,normalizeImport,normalizeFlight,normalizeCarryover,normalizeAircraftType,aircraftTypeKey,listAircraftTypes,normalizeQualifications,DEFAULT_QUALIFICATIONS,validDate} from './logbook-core-v2.js?v=3';
+import {HOURS,COUNTS,totals,aircraftBreakdown,flightsCsv,normalizeImport,normalizeFlight,normalizeCarryover,normalizeAircraftType,aircraftTypeKey,listAircraftTypes,normalizeQualifications,DEFAULT_QUALIFICATIONS,validDate} from './logbook-core-v2.js?v=4';
 const $=id=>document.getElementById(id);
 const secure=/^(?:[a-z0-9-]+\.)?jerry-marotta-aviation\.pages\.dev$/.test(location.hostname);
 const edit=new URLSearchParams(location.search).get('mode')==='edit';
@@ -121,7 +121,10 @@ function openRecord(r,kind='flight'){
   field(g,'certificates','FAA certificates, ratings and endorsements (one per line)',(o.certificates||[]).join('\n'),'textarea');
   field(g,'medical','Medical qualification',o.medical||'','text',[['','Not listed'],['First class','First class'],['Second class','Second class'],['Third class','Third class'],['BasicMed','BasicMed']]);
   field(g,'flightReview','Last documented flight review (optional)',o.flightReview,'date');
-  const help=el('p','These qualifications appear on the public report and résumé. Do not enter certificate numbers, medical details, or private documentation. Leave unrecorded qualifications blank.','muted');help.style.gridColumn='1 / -1';g.append(help);
+  const visibility=[['','Private'],['public','Show on résumé and flight report']];
+  field(g,'publishMedical','Medical class visibility',o.publishMedical?'public':'','text',visibility);
+  field(g,'publishFlightReview','Flight review date visibility',o.publishFlightReview?'public':'','text',visibility);
+  const help=el('p','The list of certificates and ratings is public. Medical class and flight review date are private unless you choose to show them. Omit certificate numbers and personal medical details.','muted');help.style.gridColumn='1 / -1';g.append(help);
  }else{
   field(g,'date','Date',o.date,'date');field(g,'aircraft','Aircraft',o.aircraft);field(g,'source','Source image file',o.source);field(g,'row','Source row',o.row,'number');field(g,'remarks','Remarks',o.remarks,'textarea');
  }
@@ -141,7 +144,7 @@ function makePayload(){
   return normalizeCarryover({...p,checkpoint});
 
  }
- if(k==='qualifications')return normalizeQualifications({certificates:formValue('certificates').split('\n'),medical:formValue('medical'),flightReview:formValue('flightReview')});
+ if(k==='qualifications')return normalizeQualifications({certificates:formValue('certificates').split('\n'),medical:formValue('medical'),flightReview:formValue('flightReview'),publishMedical:formValue('publishMedical')==='public',publishFlightReview:formValue('publishFlightReview')==='public'});
  return {...p,id:active.id,date:formValue('date')||null,aircraft:formValue('aircraft'),source:formValue('source'),row:numeric('row'),remarks:formValue('remarks')};
 }
 async function refresh(){const d=await api();records=d.records;render();$('protected-content').hidden=false;message();}

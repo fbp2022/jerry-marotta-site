@@ -51,7 +51,9 @@ export function normalizeQualifications(raw){
   if(medical&&!['First class','Second class','Third class','BasicMed'].includes(medical))throw new Error('Choose a medical qualification from the list.');
   const flightReview=raw?.flightReview||'';
   if(flightReview&&!validDate(flightReview))throw new Error('Invalid flight review date.');
-  return {certificates,medical,flightReview};
+  return {certificates,medical,flightReview,
+    ...(medical&&raw?.publishMedical===true?{publishMedical:true}:{}),
+    ...(flightReview&&raw?.publishFlightReview===true?{publishFlightReview:true}:{})};
 }
 export function normalizeEndorsement(raw){
   if(!raw||typeof raw!=='object'||!idPattern.test(raw.id||''))throw new Error('Invalid endorsement record.');

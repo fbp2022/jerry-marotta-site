@@ -48,7 +48,7 @@ test('public API reads separately entered aircraft without requiring a correspon
 
 test('public profile is an allowlisted qualification summary, not a full private record',()=>{
  const d=publicLogbook([...fixture,{kind:'qualifications',payload:{certificates:['CFII'],medical:'Second class',flightReview:'2025-07-05',certificateNumber:'secret number'}}]);
- assert.deepEqual(d.qualifications,{certificates:['CFII'],medical:'Second class',flightReview:'2025-07-05'});
+ assert.deepEqual(d.qualifications,{certificates:['CFII'],medical:'',flightReview:''});
  assert.equal(JSON.stringify(d).includes('secret number'),false);
 });
 test('marketing content feed uses the same career totals and ignores old manual flight hour facts',async()=>{
@@ -57,4 +57,38 @@ test('marketing content feed uses the same career totals and ignores old manual 
  const DB={prepare(sql){return {async all(){assert.match(sql,/logbook_records/);return {results:[{kind:'carryover',payload:JSON.stringify({total:8088,PIC:8044.9})}]};}};},async batch(){return [{results:[{key:'fact:flight_hours',value:'8,500'},{key:'fact:years',value:'35'}]},{results:[]},{results:[]}];}};
  const result=await contentGet({request:req,env:{DB}}),d=await result.json();
  assert.equal(d.facts.flight_hours,'8,200');assert.equal(d.facts.years,'35');
+});
+
+
+test('the public report omits an overlapping single-engine figure and retains a reconciled split',()=>{
+ const data=publicLogbook(fixture);
+ assert.equal(data.totals.find(t=>t.key==='airplaneSEL').career,null);
+ assert.equal(data.totals.find(t=>t.key==='airplaneMEL').career,12);
+ assert.equal(fixture[0].payload.airplaneSEL,100);
+ const reconciled=structuredClone(fixture);
+ reconciled[0].payload.airplaneSEL=88;
+ const next=publicLogbook(reconciled);
+ assert.equal(next.categoryDiscrepancy,false);
+ assert.equal(next.totals.find(t=>t.key==='airplaneSEL').career,90);
+});
+test('legacy simulated hours remain private until the dated checkpoint supplies that field',()=>{
+ const carry={kind:'carryover',payload:{total:8088,PIC:8044.9,simulatedInstrument:1141.9}};
+ const t=d=>d.totals.find(row=>row.key==='simulatedInstrument').career;
+ const data=publicLogbook([carry]);
+ assert.equal(data.asOfMonth,'2025-07');
+ assert.equal(t(data),null);
+ assert.equal(carry.payload.simulatedInstrument,1141.9);
+ const checkpoint={through:'2025-07-05',total:8235.3,simulatedInstrument:100};
+ const rows=[{kind:'carryover',payload:{...carry.payload,checkpoint}},
+  {kind:'flight',payload:{date:'2025-07-05',duration:1,simulatedInstrument:1}},
+  {kind:'flight',payload:{date:'2025-08-12',duration:2,simulatedInstrument:1.5}}];
+ const next=publicLogbook(rows);
+ assert.equal(t(next),101.5);
+ assert.equal(next.asOfMonth,'2025-08');
+ assert.ok(!JSON.stringify(next).includes('2025-08-12'));
+});
+test('medical class and last review require separate explicit publication choices',()=>{
+ const show=options=>publicLogbook([{kind:'qualifications',payload:{certificates:['CFII'],medical:'First class',flightReview:'2025-07-05',...options}}]).qualifications;
+ assert.deepEqual(show({publishMedical:true}),{certificates:['CFII'],medical:'First class',flightReview:''});
+ assert.deepEqual(show({publishFlightReview:true,publishMedical:'false'}),{certificates:['CFII'],medical:'',flightReview:'2025-07-05'});
 });
